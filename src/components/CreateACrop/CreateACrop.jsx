@@ -2,9 +2,13 @@ import axios from "axios";
 import React, { use } from "react";
 import Swal from "sweetalert2";
 import useAuth from "../../hooks/useAuth";
+import useAxiosSecure from "../../hooks/useAxiosSecure";
+// import useAxios from "../../hooks/useAxios";
 
 const CreateACrop = () => {
   const { user } = useAuth();
+  // const axiosInstance = useAxios();
+  const axiosSecure = useAxiosSecure();
   const handleCreateACrop = (e) => {
     e.preventDefault();
     const title = e.target.title.value;
@@ -21,8 +25,9 @@ const CreateACrop = () => {
       email: user.emil,
       seller_name: user.displayName,
     };
-    axios.post("http://localhost:3000/crops", newCrop).then((data) => {
-      console.log(data.data);
+
+    axiosSecure.post("/crops", newCrop).then((data) => {
+      console.log("after secure call", data.data);
       if (data.data.insertedId) {
         Swal.fire({
           position: "top-end",
@@ -34,6 +39,7 @@ const CreateACrop = () => {
       }
     });
   };
+
   return (
     <div className="lg:w-1/2 mx-auto">
       <h1 className="font-bold text-4xl text-center text-primary font-inter mt-8">

@@ -1,0 +1,10 @@
+import axios from "axios";
+
+const instance = axios.create({
+  baseURL: "http://localhost:3000",
+});
+const useAxiosSecure = () => {
+    // set token in the header for all the api call using axios
+  return instance;
+};
+export default useAxiosSecure;

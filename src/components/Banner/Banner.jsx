@@ -12,7 +12,6 @@
 
 // export default Banner;
 
-import React from "react";
 import { Link } from "react-router";
 import bannerImg from "../../assets/banner.jpg";
 

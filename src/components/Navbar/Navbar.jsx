@@ -1,4 +1,4 @@
-import React, { use } from "react";
+import { use } from "react";
 import { Link, NavLink } from "react-router";
 import { FaLeaf } from "react-icons/fa";
 import { AuthContext } from "../../contexts/AuthContext";

@@ -43,7 +43,9 @@ const MyBids = () => {
                 </td>
                 <td>{bid.amount}</td>
                 <td>
-                  <div className={`badge ${badge[bid.status]}`}>
+                  <div
+                    className={`badge ${badge[bid.status] || "badge-neutral"}`}
+                  >
                     {bid.status}
                   </div>
                 </td>

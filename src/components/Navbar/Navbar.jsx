@@ -1,4 +1,4 @@
-import React, { use } from "react";
+import { use } from "react";
 import { Link, NavLink } from "react-router";
 import { FaLeaf } from "react-icons/fa";
 import { AuthContext } from "../../contexts/AuthContext";
@@ -7,7 +7,7 @@ const Navbar = () => {
   const { user, role, signOutUser } = use(AuthContext);
 
   const handleSignOut = () => {
-    signOutUser().then().catch();
+    signOutUser().catch((error) => console.error(error));
   };
   const links = (
     <>
@@ -68,11 +68,17 @@ const Navbar = () => {
       <div className="navbar-end">
         {role && <span className="badge badge-accent mr-3">{role}</span>}
         {user ? (
-          <a onClick={handleSignOut} className="btn btn-secondary">
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="btn btn-secondary"
+          >
             SignOut
-          </a>
+          </button>
         ) : (
-          <Link to="/register">Login</Link>
+          <Link to="/register" className="btn btn-secondary">
+            Login
+          </Link>
         )}
       </div>
     </div>

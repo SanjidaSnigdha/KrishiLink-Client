@@ -14,6 +14,7 @@ import MyBids from "./components/MyBids/MyBids.jsx";
 import CropDetails from "./components/CropDetails/CropDetails.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
 import CreateACrop from "./components/CreateACrop/CreateACrop.jsx";
+import NotFound from "./components/NotFound/NotFound.jsx";
 
 const router = createBrowserRouter([
   {
@@ -63,6 +64,10 @@ const router = createBrowserRouter([
             <CreateACrop></CreateACrop>
           </PrivateRoute>
         ),
+      },
+      {
+        path: "*",
+        Component: NotFound,
       },
     ],
   },

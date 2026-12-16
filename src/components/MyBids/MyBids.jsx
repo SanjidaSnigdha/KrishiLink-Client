@@ -1,118 +1,52 @@
-import React, { use, useEffect, useState } from "react";
-import { AuthContext } from "../../contexts/AuthContext";
-import Swal from "sweetalert2";
+import { Link } from "react-router";
+import useApiData from "../../hooks/useApiData";
+
+const badge = {
+  leading: "badge-success",
+  won: "badge-success",
+  outbid: "badge-warning",
+  lost: "badge-error",
+};
 
 const MyBids = () => {
-  const { user } = use(AuthContext);
-  const [bids, setBids] = useState([]);
-  console.log("token", user.accessToken);
+  const { data: bids, error } = useApiData("/my-bids");
 
-  useEffect(() => {
-    if (user?.email) {
-      fetch(`http://localhost:3000/bids?email=${user.email}`, {
-        headers: {
-          authorization: `Bearer ${user.accessToken}`,
-        },
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          console.log(data);
-          setBids(data);
-        });
-    }
-  }, [user]);
-
-  const handleDeleteBid = (_id) => {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        fetch(`http://localhost:3000/bids/${_id}`, {
-          method: "DELETE",
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            if (data.deletedCount)
-              Swal.fire({
-                title: "Deleted!",
-                text: "Your bid has been deleted.",
-                icon: "success",
-              });
-            //
-            const remainingBids = bids.filter((bid) => bid._id !== _id);
-            setBids(remainingBids);
-          });
-      }
-    });
-  };
   return (
-    <div>
+    <div className="p-4">
       <h1 className="font-bold text-4xl text-center text-primary font-inter">
-        Bids for this crops:{" "}
-        <span className="text-[#16A34A]">{bids.length}</span>
+        My Bids: <span className="text-[#16A34A]">{bids?.length || 0}</span>
       </h1>
+      {error && <p className="text-center text-error mt-4">{error}</p>}
       <div className="overflow-x-auto">
         <table className="table">
-          {/* head */}
           <thead>
             <tr>
               <th>#</th>
-              <th>crop</th>
-              <th>Seller</th>
+              <th>Crop</th>
+              <th>Farmer</th>
               <th>Bid Price</th>
               <th>Status</th>
-              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {bids.map((bid, index) => (
+            {(bids || []).map((bid, index) => (
               <tr key={bid._id}>
                 <td>{index + 1}</td>
                 <td>
-                  <div className="flex items-center gap-3">
-                    <div className="avatar">
-                      <div className="mask mask-squircle h-12 w-12">
-                        <img
-                          src="https://img.daisyui.com/images/profile/demo/5@94.webp"
-                          alt="Avatar Tailwind CSS Component"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <div className="font-bold">Yancy Tear</div>
-                      <div className="text-sm opacity-50">Brazil</div>
-                    </div>
+                  <Link className="link" to={`/cropDetails/${bid.cropId}`}>
+                    {bid.cropName}
+                  </Link>
+                </td>
+                <td>
+                  {bid.sellerName}
+                  {bid.sellerEmail && <div>{bid.sellerEmail}</div>}
+                </td>
+                <td>{bid.amount}</td>
+                <td>
+                  <div className={`badge ${badge[bid.status]}`}>
+                    {bid.status}
                   </div>
                 </td>
-                <td>
-                  Wyman-Ledner
-                  <br />
-                  <span className="badge badge-ghost badge-sm">
-                    Community Outreach Specialist
-                  </span>
-                </td>
-                <td>{bid.bid_price}</td>
-                <td>
-                  {bid.status === "pending" ? (
-                    <div className="badge badge-warning">{bid.status}</div>
-                  ) : (
-                    <div className="badge badge-success">{bid.status}</div>
-                  )}
-                </td>
-                <th>
-                  <button
-                    onClick={() => handleDeleteBid(bid._id)}
-                    className="btn btn-outline"
-                  >
-                    Remove Bid
-                  </button>
-                </th>
               </tr>
             ))}
           </tbody>

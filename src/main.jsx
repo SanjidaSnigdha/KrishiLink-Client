@@ -1,4 +1,4 @@
-import { Children, Component, StrictMode } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 
@@ -11,7 +11,6 @@ import AuthProvider from "./contexts/AuthProvider.jsx";
 import Register from "./components/Register/Register.jsx";
 import MyCrops from "./components/MyCrops/MyCrops.jsx";
 import MyBids from "./components/MyBids/MyBids.jsx";
-import MyPosts from "./components/MyBids/MyBids.jsx";
 import CropDetails from "./components/CropDetails/CropDetails.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
 import CreateACrop from "./components/CreateACrop/CreateACrop.jsx";
@@ -36,7 +35,7 @@ const router = createBrowserRouter([
       {
         path: "myCrops",
         element: (
-          <PrivateRoute>
+          <PrivateRoute role="farmer">
             <MyCrops></MyCrops>
           </PrivateRoute>
         ),
@@ -44,15 +43,13 @@ const router = createBrowserRouter([
       {
         path: "myBids",
         element: (
-          <PrivateRoute>
+          <PrivateRoute role="bidder">
             <MyBids></MyBids>
           </PrivateRoute>
         ),
       },
       {
         path: "cropDetails/:id",
-        loader: ({ params }) =>
-          fetch(`http://localhost:3000/crops/${params.id}`),
         element: (
           <PrivateRoute>
             <CropDetails></CropDetails>
@@ -62,7 +59,7 @@ const router = createBrowserRouter([
       {
         path: "createACrop",
         element: (
-          <PrivateRoute>
+          <PrivateRoute role="farmer">
             <CreateACrop></CreateACrop>
           </PrivateRoute>
         ),

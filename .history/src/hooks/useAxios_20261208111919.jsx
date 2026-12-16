@@ -1,5 +1,0 @@
-const axious
-
-const useAxios = ()=>{
-
-}

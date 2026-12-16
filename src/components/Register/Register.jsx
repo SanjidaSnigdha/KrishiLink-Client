@@ -1,51 +1,80 @@
-import React, { use } from "react";
-import { AuthContext } from "../../contexts/AuthContext";
+import { useState } from "react";
+import { Navigate, useLocation } from "react-router";
+import useAuth from "../../hooks/useAuth";
 
 const Register = () => {
-  const { signInWithGoogle } = use(AuthContext);
-  const handleGoogleSignIn = () => {
-    signInWithGoogle()
-      .then((result) => {
-        console.log(result.user);
+  const { user, createUser, signInUser, signInWithGoogle } = useAuth();
+  const [isLogin, setIsLogin] = useState(false);
+  const [error, setError] = useState("");
+  const location = useLocation();
 
-        const newUser = {
-          name: result.user.displayName,
-          email: result.user.email,
-          image: result.user.photoURL,
-        };
+  // after signing in, go back to the page the user wanted
+  if (user) {
+    return <Navigate to={location.state || "/"} replace></Navigate>;
+  }
 
-        // create user in the database
-        fetch("http://localhost:3000/users", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-          },
-          body: JSON.stringify(newUser),
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            console.log("data after user save", data);
-          });
-      })
-      .catch((error) => {
-        console.log(error);
-      });
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError("");
+    const { name, email, password } = e.target.elements;
+    const action = isLogin
+      ? signInUser(email.value, password.value)
+      : createUser(name.value, email.value, password.value);
+    action.catch((err) => setError(err.message));
   };
+
+  const handleGoogleSignIn = () => {
+    setError("");
+    signInWithGoogle().catch((err) => setError(err.message));
+  };
+
   return (
-    <div className="card bg-base-100 mx-auto w-full max-w-sm shrink-0 shadow-2xl">
-      <h1 className="text-5xl font-bold">Register now!</h1>
+    <div className="card bg-base-100 mx-auto my-10 w-full max-w-sm shrink-0 shadow-2xl">
+      <h1 className="text-4xl font-bold text-center mt-6">
+        {isLogin ? "Login" : "Register now!"}
+      </h1>
 
       <div className="card-body">
-        <fieldset className="fieldset">
-          <label className="label">Email</label>
-          <input type="email" className="input" placeholder="Email" />
-          <label className="label">Password</label>
-          <input type="password" className="input" placeholder="Password" />
-          <div>
-            <a className="link link-hover">Forgot password?</a>
-          </div>
-          <button className="btn btn-secondary mt-4">Register</button>
-        </fieldset>
+        <form onSubmit={handleSubmit}>
+          <fieldset className="fieldset">
+            {!isLogin && (
+              <>
+                <label className="label">Name</label>
+                <input name="name" className="input" placeholder="Name" required />
+              </>
+            )}
+            <label className="label">Email</label>
+            <input
+              name="email"
+              type="email"
+              className="input"
+              placeholder="Email"
+              required
+            />
+            <label className="label">Password</label>
+            <input
+              name="password"
+              type="password"
+              className="input"
+              placeholder="Password"
+              minLength={6}
+              required
+            />
+            <button className="btn btn-secondary mt-4">
+              {isLogin ? "Login" : "Register"}
+            </button>
+          </fieldset>
+        </form>
+        {error && <p className="text-error">{error}</p>}
+        <button
+          type="button"
+          className="link link-hover"
+          onClick={() => setIsLogin(!isLogin)}
+        >
+          {isLogin
+            ? "New here? Register"
+            : "Already have an account? Login"}
+        </button>
 
         {/* Google */}
         <button

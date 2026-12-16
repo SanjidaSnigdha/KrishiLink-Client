@@ -4,7 +4,7 @@ import { FaLeaf } from "react-icons/fa";
 import { AuthContext } from "../../contexts/AuthContext";
 
 const Navbar = () => {
-  const { user, signOutUser } = use(AuthContext);
+  const { user, role, signOutUser } = use(AuthContext);
 
   const handleSignOut = () => {
     signOutUser().then().catch();
@@ -18,23 +18,27 @@ const Navbar = () => {
         <NavLink to="/allCrops">All Crops</NavLink>
       </li>
 
-      {user && (
+      {role === "farmer" && (
         <>
-          <li>
-            <NavLink className="text-[#065F46] font-bold" to="/myCrops">
-              My Crops
-            </NavLink>
-          </li>
-          <li>
-            <NavLink className="text-[#065F46] font-bold" to="/myBids">
-              My Bids
-            </NavLink>
-          </li>
-          <li>
-            <NavLink className="text-[#065F46] font-bold" to="/createACrop">
-              Create A Crop
-            </NavLink>
-          </li>
+        <li>
+          <NavLink className="text-[#065F46] font-bold" to="/myCrops">
+            My Crops
+          </NavLink>
+        </li>
+        <li>
+          <NavLink className="text-[#065F46] font-bold" to="/createACrop">
+            Create A Crop
+          </NavLink>
+        </li>
+        </>
+      )}
+      {role === "bidder" && (
+        <>
+        <li>
+          <NavLink className="text-[#065F46] font-bold" to="/myBids">
+            My Bids
+          </NavLink>
+        </li>
         </>
       )}
     </>
@@ -54,14 +58,15 @@ const Navbar = () => {
             {links}
           </ul>
         </div>
-        <a className="btn btn-ghost text-3xl text-[#065F46]/100 font-inter">
+        <Link to="/" className="btn btn-ghost text-3xl text-[#065F46]/100 font-inter">
           Krishi<span className="text-[#16A34A]">Link</span>
-        </a>
+        </Link>
       </div>
       <div className="navbar-center hidden lg:flex">
         <ul className="menu menu-horizontal px-1">{links}</ul>
       </div>
       <div className="navbar-end">
+        {role && <span className="badge badge-accent mr-3">{role}</span>}
         {user ? (
           <a onClick={handleSignOut} className="btn btn-secondary">
             SignOut

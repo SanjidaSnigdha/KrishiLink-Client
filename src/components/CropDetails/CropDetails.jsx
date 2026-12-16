@@ -1,178 +1,123 @@
-import React, { use, useEffect, useRef, useState } from "react";
-import { useLoaderData } from "react-router";
-import { AuthContext } from "../../contexts/AuthContext";
+import { useState } from "react";
+import { useParams } from "react-router";
 import Swal from "sweetalert2";
-import axios from "axios";
+import { api } from "../../api/api";
+import useApiData from "../../hooks/useApiData";
+import useAuth from "../../hooks/useAuth";
+import useNow from "../../hooks/useNow";
+import Countdown from "../Countdown/Countdown";
 
 const CropDetails = () => {
-  const { _id: cropId } = useLoaderData();
-  const [bids, setBids] = useState([]);
-  const bidModalRef = useRef(null);
-  const { user } = use(AuthContext);
+  const { id } = useParams();
+  const { role } = useAuth();
+  const now = useNow();
+  const [saving, setSaving] = useState(false);
+  const cropData = useApiData(`/crops/${id}`);
+  const bidData = useApiData(`/crops/${id}/bids`);
+  const crop = cropData.data;
+  const bids = bidData.data || [];
 
-  useEffect(() => {
-    fetch(`http://localhost:3000/crops/bids/${cropId}`, {
-      headers: {
-        authorization: `Bearer ${user.accessToken}`,
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("bids for this crop", data);
-        setBids(data);
-      });
-  }, [cropId, user]);
+  if (cropData.error) {
+    return <p className="text-center text-error my-16">{cropData.error}</p>;
+  }
+  if (!crop) return <p className="text-center my-16">Loading...</p>;
 
-  const handleBidModalOpen = () => {
-    bidModalRef.current.showModal();
-  };
+  const open = crop.status === "open" && new Date(crop.expiresAt) > now;
+  if (!open && !crop.isOwner) {
+    return (
+      <p className="text-center my-16">
+        Bidding has ended. If you won, check your email and My Bids.
+      </p>
+    );
+  }
+
   const handleBidSubmit = (e) => {
     e.preventDefault();
-    const name = e.target.name.value;
-    const email = e.target.email.value;
-    const bid = e.target.bid.value;
-    console.log(name, email, bid);
-
-    const newBid = {
-      crops: cropId,
-      buyer_name: name,
-      buyer_email: email,
-      buyer_image: user?.photoURL,
-      bid_price: bid,
-      status: "pending",
-    };
-    fetch("http://localhost:3000/bids", {
+    const form = e.target;
+    setSaving(true);
+    api("/bids", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(newBid),
+      body: { cropId: id, amount: form.amount.value },
     })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.insertedId) {
-          bidModalRef.current.close();
-          Swal.fire({
-            position: "top-end",
-            icon: "success",
-            title: "Your bid has been placed.",
-            showConfirmButton: false,
-            timer: 1500,
-          });
-
-          // add the new bid to the state
-          newBid._id = data.insertedId;
-          const newBids = [...bids, newBid];
-          newBids.sort((a, b) => b.bid_price - a.bid_price);
-          setBids(newBids);
-        }
+      .then(() => {
+        form.reset();
+        Swal.fire({
+          position: "top-end",
+          icon: "success",
+          title: "Your bid has been placed.",
+          showConfirmButton: false,
+          timer: 1500,
+        });
+      })
+      .catch((error) => Swal.fire({ icon: "error", title: error.message }))
+      .finally(() => {
+        setSaving(false);
+        cropData.reload();
+        bidData.reload();
       });
   };
+
   return (
-    <div>
-      {/* crop info */}
-      <div>
-        <div></div>
-        <div>
-          <button onClick={handleBidModalOpen} className="btn btn-primary">
-            I want to buy this crop
-          </button>
-        </div>
+    <div className="p-4">
+      <div className="max-w-xl mx-auto space-y-2">
+        <img
+          src={crop.image}
+          alt={crop.name}
+          className="w-full h-72 object-cover rounded"
+        />
+        <h1 className="font-bold text-3xl text-primary">{crop.name}</h1>
+        <p>
+          {crop.type} · {crop.quantity} kg · {crop.location}
+        </p>
+        <p>Farmer: {crop.sellerName}</p>
+        <p className="font-bold">
+          Starting price: {crop.pricePerUnit} BDT / kg
+        </p>
+        <Countdown expiresAt={crop.expiresAt}></Countdown>
 
-        <dialog
-          ref={bidModalRef}
-          className="modal modal-bottom sm:modal-middle"
-        >
-          <div className="modal-box">
-            <h3 className="font-bold text-lg">Give theuhihgggg!</h3>
-            <p className="py-4">Offer jsssssh</p>
-            <form onSubmit={handleBidSubmit}>
-              <fieldset className="fieldset">
-                <label className="label">Name</label>
-                <input
-                  type="text"
-                  name="name"
-                  className="input"
-                  readOnly
-                  defaultValue={user?.displayName}
-                />
-                {/* email */}
-                <label className="label">Email</label>
-                <input
-                  type="email"
-                  className="input"
-                  name="email"
-                  readOnly
-                  defaultValue={user?.email}
-                />
-                {/* bid amount */}
-                <label className="label">Bid</label>
-                <input
-                  type="text"
-                  name="bid"
-                  className="input"
-                  placeholder="Your Bid"
-                />
-
-                <button className="btn btn-neutral mt-4">Place Your Bid</button>
-              </fieldset>
-            </form>
-            <div className="modal-action">
-              <form method="dialog">
-                {/* if there is a button in form, it will close the modal */}
-                <button className="btn">Cancel</button>
-              </form>
-            </div>
-          </div>
-        </dialog>
+        {/* only bidders can bid */}
+        {open && role === "bidder" && (
+          <form onSubmit={handleBidSubmit} className="flex gap-2">
+            <input
+              name="amount"
+              type="number"
+              step="any"
+              min={crop.pricePerUnit}
+              className="input"
+              placeholder="Your bid (BDT / kg)"
+              required
+            />
+            <button className="btn btn-primary" disabled={saving}>
+              Place Your Bid
+            </button>
+          </form>
+        )}
       </div>
-      {/* bids for this crop */}
-      <div>
-        <h1 className="font-bold text-4xl text-center text-primary font-inter">
-          Bids for this crops:{" "}
-          <span className="text-[#16A34A]">{bids.length}</span>
-        </h1>
-        <div className="overflow-x-auto">
-          <table className="table">
-            {/* head */}
-            <thead>
-              <tr>
-                <th>SL No.</th>
-                <th>Buyer Name</th>
-                <th>Buyer Email</th>
-                <th>Bid Price</th>
-                <th>Actions</th>
+
+      <h2 className="font-bold text-2xl text-center text-primary mt-10">
+        Bids for this crop: <span className="text-[#16A34A]">{bids.length}</span>
+      </h2>
+      <div className="overflow-x-auto">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>SL No.</th>
+              <th>Bidder Name</th>
+              {crop.isOwner && <th>Bidder Email</th>}
+              <th>Bid Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bids.map((bid, index) => (
+              <tr key={bid._id}>
+                <th>{index + 1}</th>
+                <td>{bid.bidderName}</td>
+                {crop.isOwner && <td>{bid.bidderEmail}</td>}
+                <td>{bid.amount}</td>
               </tr>
-            </thead>
-            <tbody>
-              {/* row 1 */}
-              {bids.map((bid, index) => (
-                <tr key={bid._id}>
-                  <th>{index + 1}</th>
-                  <td>
-                    <div className="flex items-center gap-3">
-                      <div className="avatar">
-                        <div className="mask mask-squircle h-12 w-12">
-                          <img
-                            src="https://img.daisyui.com/images/profile/demo/2@94.webp"
-                            alt="Avatar Tailwind CSS Component"
-                          />
-                        </div>
-                      </div>
-                      <div className="font-bold">{bid.buyer_name}</div>
-                    </div>
-                  </td>
-                  <td>{bid.buyer_email}</td>
-                  <td>{bid.bid_price}</td>
-                  <th>
-                    <button className="btn btn-ghost btn-xs">details</button>
-                  </th>
-                </tr>
-              ))}
-              {/* row 2 */}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

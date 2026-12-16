@@ -1,21 +1,25 @@
-import React, { Children, use } from "react";
-import { AuthContext } from "../contexts/AuthContext";
 import { Navigate, useLocation } from "react-router";
+import useAuth from "../hooks/useAuth";
 
-const PrivateRoute = ({ children }) => {
-  const { user, loading } = use(AuthContext);
-
+// role is optional: "farmer" or "bidder"
+const PrivateRoute = ({ children, role }) => {
+  const { user, loading, role: userRole } = useAuth();
   const location = useLocation();
-  console.log(location);
 
   if (loading) {
     return <span className="loading loading-spinner text-success"></span>;
   }
-
-  if (user) {
-    return children;
+  if (!user) {
+    return <Navigate state={location.pathname} to="/register"></Navigate>;
   }
-  return <Navigate state={location?.pathname} to="/register"></Navigate>;
+  if (role && userRole !== role) {
+    return (
+      <p className="text-center text-error font-bold my-16">
+        Only a {role} can open this page.
+      </p>
+    );
+  }
+  return children;
 };
 
 export default PrivateRoute;
